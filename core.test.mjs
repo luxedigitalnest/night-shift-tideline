@@ -1,0 +1,12 @@
+import { strict as a } from 'node:assert';
+import {test} from 'node:test';
+import {MISSIONS,EDGES,newMission,available,tick,plan,solve,grade,target,neighbor,mapNodes,edgeKey,edgeCost} from './core.mjs';
+for(let i=0;i<MISSIONS.length;i++)test('mission '+i+' solvable with actual dynamic tides',()=>{let s=solve(i);a.equal(s.status,'complete');a.equal(s.position,MISSIONS[i].drop);a.equal(s.cargo,true);a.ok(s.remaining>=0);a.ok(grade(s)>=600);console.log(i,s.elapsed,s.remaining,s.moves);});
+test('closed road cannot be traversed',()=>{let s=newMission();s.position='3,3';const q=tick(s,'right');a.equal(q.position,s.position);a.equal(q.remaining,s.remaining);});
+test('cost of slow road is three',()=>{let s=newMission();s.position='2,2';const q=tick(s,'right');a.equal(q.remaining,s.remaining-3);a.equal(q.elapsed,3);});
+test('off-grid and invalid directions preserve state',()=>{let s=newMission();s.position='2,0';a.equal(tick(s,'up').position,s.position);a.equal(tick(s,'bad').position,s.position);});
+test('no delivery before pickup',()=>{let s=newMission();s.position='6,1';let q=tick(s,'right');a.equal(q.status,'active');a.equal(q.cargo,false);});
+test('planner route cannot cross closure',()=>{let s=newMission();let p=plan(s),last=s.position;for(const st of p.path){a.ok(available(s,last,st.node));a.equal(neighbor(last,st.dir),st.node);last=st.node;}a.equal(last,target(s));});
+test('tide triggers once and forces reroute',()=>{let s=newMission(4);s.position='8,3';s.elapsed=4;s=tick(s,'up');a.ok(s.closed.has(edgeKey('8,3','8,2')));const q=tick(s,'down');a.equal(q.position,s.position);a.equal(q.events.filter(x=>x.startsWith('Radio:')).length,1);});
+test('expired mission cannot move',()=>{let s=newMission();s.remaining=1;s=tick(s,'right');a.equal(s.status,'failed');a.equal(tick(s,'left'),s);});
+test('all edges connect valid nodes; no duplicates',()=>{const n=new Set(mapNodes().map(x=>x.k));a.equal(EDGES.length,new Set(EDGES.map(x=>x.id)).size);for(const e of EDGES){a.ok(n.has(e.a)&&n.has(e.b));}});

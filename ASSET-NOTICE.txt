@@ -1,0 +1,1 @@
+The MIT License applies to the source code and original code documentation in this repository. Artwork and fictional radio audio in assets/ are supplied solely so the game can be played as distributed; they are not separately licensed under MIT. The underlying Supertonic 3 model weights are not included. No third-party game assets are used.
